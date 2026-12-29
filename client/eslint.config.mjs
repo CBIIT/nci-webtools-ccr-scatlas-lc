@@ -34,4 +34,9 @@ export default [
       ],
     },
   },
+  {
+    // Vitest runs with globals: true
+    files: ["**/*.test.{js,jsx}", "src/setupTests.js"],
+    languageOptions: { globals: globals.vitest },
+  },
 ];
