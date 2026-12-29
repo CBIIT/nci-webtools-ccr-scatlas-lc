@@ -30,7 +30,15 @@ export default function Select({
     setInputItems(updatedOptions);
   }, []);
 
+  // the latest controlled value, read from downshift's change handler
+  const valueRef = useRef(value);
+  valueRef.current = value;
+
   const handleSelectedItemChange = ({ selectedItem }) => {
+    // With createRoot, downshift 6 can report the same selection again while
+    // the controlled value catches up; acting on it again loops forever.
+    if (selectedItem === valueRef.current) return;
+
     // Close the dropdown before invoking onChange
     setIsOpen(false);
 
