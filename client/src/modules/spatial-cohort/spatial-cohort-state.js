@@ -1,13 +1,18 @@
-import { atom, selector, selectorFamily } from "recoil";
+import {
+  createResource,
+  createResourceFamily,
+  fromResources,
+} from "../../services/resource";
+import { createStore } from "../../services/store";
 import { query } from "../../services/query";
 
 // State factory for a spatial cohort page. Each cohort calls this once at
 // module scope with its config and renders <SpatialCohortPage state={...}> —
-// the returned bundle carries every atom/selector the composed components
-// need, namespaced by config.id so multiple cohorts coexist in one Recoil root.
+// the returned bundle carries every store and resource the composed components
+// need, separate per cohort.
 //
 // config:
-//   id              unique key prefix, e.g. "tigerlc"
+//   id              unique cohort id, e.g. "tigerlc"
 //   title           plots heading, e.g. "TIGER-LC iCCA"
 //   tables          { cells, stats, statsTable } DuckDB table names
 //   cellTypeColors  { [type]: color } for the cell-type plot/legend
@@ -39,9 +44,8 @@ import { query } from "../../services/query";
 //                   bound, so it belongs well under the cohort's sample count.
 const META_COLUMNS = "x,y,type,sample,cell_id";
 
-// Bounded promise cache for the perSample fetchers. A Recoil selectorFamily
-// cannot do this job: 0.7.7 hardcodes eviction "keep-all" for a family's params
-// cache (cachePolicyForParams_UNSTABLE only tunes key equality), so every
+// Bounded promise cache for the perSample fetchers. A resource family
+// (createResourceFamily) cannot do this job: it keeps every key, so every
 // sample a user scrolled past would be retained for the life of the page —
 // the whole-table footprint that perSample fetching exists to avoid. An
 // insertion-ordered Map gives LRU for free: re-reading a key re-inserts it at
@@ -70,16 +74,14 @@ function createLruCache(maxSize) {
 }
 
 export function createSpatialCohortState(config) {
-  const { id, tables } = config;
+  const { tables } = config;
 
   // The full cells table: coords/types/samples for every cell. Only used in
   // "full" fetch mode — in perSample mode nothing may depend on it (it would
   // pull millions of rows).
-  const cellsQuery = selector({
-    key: `${id}.cellsQuery`,
-    get: () =>
-      query("/api/query", { table: tables.cells, columns: META_COLUMNS }),
-  });
+  const cellsQuery = createResource(() =>
+    query("/api/query", { table: tables.cells, columns: META_COLUMNS }),
+  );
 
   // One sample's cells (perSample mode), fetched on demand and retained only
   // by the LRU below — rows drop their own reference when they scroll out of
@@ -99,44 +101,41 @@ export function createSpatialCohortState(config) {
 
   // The sample id list drives the row list and the Samples filter. Configured
   // cohorts (perSample) list them statically; otherwise derive from the cells.
-  const samplesQuery = selector({
-    key: `${id}.samplesQuery`,
-    get: ({ get }) =>
+  const samplesQuery = createResource(
+    () =>
       config.samples ??
-      [...new Set(get(cellsQuery).map((c) => c.sample))].sort(),
-  });
+      fromResources([cellsQuery], (cells) =>
+        [...new Set(cells.map((c) => c.sample))].sort(),
+      )(),
+  );
 
   // Our computed per-gene stats — source of the known-genes list.
-  const cellsStatsQuery = selector({
-    key: `${id}.cellsStatsQuery`,
-    get: () =>
-      query("/api/query", {
-        table: tables.stats,
-        columns: "gene,count,mean,percent",
-      }),
-  });
+  const cellsStatsQuery = createResource(() =>
+    query("/api/query", {
+      table: tables.stats,
+      columns: "gene,count,mean,percent",
+    }),
+  );
 
   // The client-provided per-cell-type statistics table (verbatim columns:
   // Feature + MeanExpression_<type> + PercentageExpression_<type>). Display
   // source for the statistics table below the plots.
-  const statsTableQuery = selector({
-    key: `${id}.statsTableQuery`,
-    get: () =>
-      query("/api/query", {
-        table: tables.statsTable,
-        columns: [
-          "Feature",
-          ...config.statsTableTypes.map((t) => `MeanExpression_${t}`),
-          ...config.statsTableTypes.map((t) => `PercentageExpression_${t}`),
-        ].join(","),
-      }),
-  });
+  const statsTableQuery = createResource(() =>
+    query("/api/query", {
+      table: tables.statsTable,
+      columns: [
+        "Feature",
+        ...config.statsTableTypes.map((t) => `MeanExpression_${t}`),
+        ...config.statsTableTypes.map((t) => `PercentageExpression_${t}`),
+      ].join(","),
+    }),
+  );
 
   // Color-by-feature: a "feature" is one or more genes (a single gene, or a
   // gene set). Fetches ONLY the feature's gene columns (keyed by cell_id) and
   // joins them onto the already-cached cells, so the base records never
   // re-download when the gene selection changes. Adds a per-cell `__value` =
-  // mean across the genes. Keyed by a comma-joined gene list so Recoil caches
+  // mean across the genes. Keyed by a comma-joined gene list so it is cached
   // per feature. Empty list -> no rows.
   const joinFeature = (cells, rows, genes) => {
     const values = new Map();
@@ -149,20 +148,16 @@ export function createSpatialCohortState(config) {
   };
 
   // Full-mode variant: joins onto the whole cells table.
-  const featureExpressionQuery = selectorFamily({
-    key: `${id}.featureExpressionQuery`,
-    get:
-      (genesKey) =>
-      async ({ get }) => {
-        if (!genesKey) return [];
-        const cells = get(cellsQuery);
-        const genes = genesKey.split(",");
-        const rows = await query("/api/query", {
-          table: tables.cells,
-          columns: `cell_id,${genes.join(",")}`,
-        });
-        return joinFeature(cells, rows, genes);
-      },
+  const featureExpressionQuery = createResourceFamily((genesKey) => {
+    if (!genesKey) return [];
+    return cellsQuery.load().then(async (cells) => {
+      const genes = genesKey.split(",");
+      const rows = await query("/api/query", {
+        table: tables.cells,
+        columns: `cell_id,${genes.join(",")}`,
+      });
+      return joinFeature(cells, rows, genes);
+    });
   });
 
   // perSample-mode variant: fetches and joins one sample's expression only,
@@ -223,30 +218,22 @@ export function createSpatialCohortState(config) {
   // against the real id list — a stale id (e.g. a future data drop renaming
   // a sample) falls back to all samples instead of silently rendering an
   // empty page. Reset reads this too (see SpatialCohortPlotOptions).
-  const defaultOptionsQuery = selector({
-    key: `${id}.defaultOptionsQuery`,
-    get: ({ get }) => {
-      let samples = defaultPlotOptions.samples;
-      if (samples) {
-        const known = new Set(get(samplesQuery));
-        samples = samples.filter((s) => known.has(s));
-        if (!samples.length) samples = null;
-      }
+  const defaultOptionsQuery = createResource(() => {
+    if (!defaultPlotOptions.samples) return { ...defaultPlotOptions };
+    return fromResources([samplesQuery], (allSamples) => {
+      const known = new Set(allSamples);
+      let samples = defaultPlotOptions.samples.filter((s) => known.has(s));
+      if (!samples.length) samples = null;
       return { ...defaultPlotOptions, samples };
-    },
+    })();
   });
-  const plotOptionsState = atom({
-    key: `${id}.plotOptionsState`,
-    default: defaultOptionsQuery,
-  });
+  // starts as the validated defaults (readers suspend until they're known)
+  const plotOptionsState = createStore(defaultOptionsQuery);
 
-  // Gene sets are session-only (in-memory Recoil): an array of
+  // Gene sets are session-only (kept in memory): an array of
   // { id, name, genes: [] }. They survive in-app navigation but are lost on a
   // full refresh (same as the cellxgene reference). No caps on sets or genes.
-  const geneSetsState = atom({
-    key: `${id}.geneSetsState`,
-    default: [],
-  });
+  const geneSetsState = createStore([]);
 
   return {
     config,

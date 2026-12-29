@@ -1,4 +1,5 @@
-import { useRecoilState, useRecoilValue } from "recoil";
+import { useResource } from "../../services/resource";
+import { useStoreState } from "../../services/store";
 import GeneSetPanel from "../components/gene-set-panel";
 import { useSingleCellCohort } from "./single-cell-cohort-context";
 
@@ -12,9 +13,9 @@ import { useSingleCellCohort } from "./single-cell-cohort-context";
 export default function SingleCellCohortGeneSets() {
   const { geneSetsState, plotOptionsState, unionGenesQuery } =
     useSingleCellCohort();
-  const [sets, setSets] = useRecoilState(geneSetsState);
-  const [plotOptions, setPlotOptions] = useRecoilState(plotOptionsState);
-  const geneOptions = useRecoilValue(unionGenesQuery);
+  const [sets, setSets] = useStoreState(geneSetsState);
+  const [plotOptions, setPlotOptions] = useStoreState(plotOptionsState);
+  const geneOptions = useResource(unionGenesQuery);
 
   const active = plotOptions.activeFeature;
   const activeSetId = active?.kind === "set" ? active.setId : null;

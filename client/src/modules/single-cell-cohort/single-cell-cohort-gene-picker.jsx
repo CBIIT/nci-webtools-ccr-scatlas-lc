@@ -1,4 +1,5 @@
-import { useRecoilState, useRecoilValue } from "recoil";
+import { useResource } from "../../services/resource";
+import { useStoreState } from "../../services/store";
 import Form from "react-bootstrap/Form";
 import Button from "react-bootstrap/Button";
 import InputGroup from "react-bootstrap/InputGroup";
@@ -12,8 +13,8 @@ import { useSingleCellCohort } from "./single-cell-cohort-context";
 // chosen gene says so and keeps its cluster view.
 export default function SingleCellCohortGenePicker() {
   const { plotOptionsState, unionGenesQuery } = useSingleCellCohort();
-  const [plotOptions, setPlotOptions] = useRecoilState(plotOptionsState);
-  const geneOptions = useRecoilValue(unionGenesQuery);
+  const [plotOptions, setPlotOptions] = useStoreState(plotOptionsState);
+  const geneOptions = useResource(unionGenesQuery);
   const mergePlotOptions = (obj) => setPlotOptions({ ...plotOptions, ...obj });
 
   return (
