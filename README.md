@@ -9,6 +9,10 @@ NCI-CLARITY (GSE151530). This cohort includes single cell transcriptomic profile
 Multi-Regional (GSE189903). This cohort consists of 112,506 cells from four HCC patients and three iCCA patients. For each tumor, single cells from five separate regions, i.e., three tumor cores (T1, T2, and T3), one tumor border (B) and an adjacent normal tissue (N), were prepared. A total of 34 samples were included in this study.
 Sequential NCI-CLARITY (GSE229772). This cohort consists of 57,567 cells from nine HCC patients and two iCCA patients. Tumor biopsies were collected longitudinally, with two to five samples for each patient. Overall, 31 samples were collected across all patients.
 
+## Local setup
+
+On Node 24 on macOS, install the server packages from `server/` with `CXXFLAGS="-std=gnu++17 -Wno-missing-template-arg-list-after-template-kw" npm ci` (it compiles duckdb, which takes several minutes). The client's commands are in [client/README.md](client/README.md).
+
 ## CI/CD Pipeline
 
 ### Overview
