@@ -1,6 +1,6 @@
 # scAtlasLC client
 
-React app built with [Vite](https://vite.dev). Requires Node 24.
+React app built with [Vite](https://vite.dev). Requires Node 24.15 or newer.
 
 | Command | What it does |
 |---|---|
