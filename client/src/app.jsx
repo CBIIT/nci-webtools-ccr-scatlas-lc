@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useEffect, useLayoutEffect } from "react";
 import { Route, useLocation } from "react-router-dom";
 import Home from "./modules/home/home";
 import NCIClarity from "./modules/pages/nci-clarity";
@@ -21,6 +21,12 @@ import BackToTop from "./modules/components/back-to-top";
 
 export default function App() {
   const { pathname } = useLocation();
+
+  // createRoot renders asynchronously, so reveal the page only after the first commit
+  useLayoutEffect(() => {
+    document.body.removeAttribute("react-cloak");
+  }, []);
+
   useEffect(() => {
     window.scrollTo(0, 0);
   }, [pathname]);

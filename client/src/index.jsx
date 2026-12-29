@@ -10,5 +10,3 @@ createRoot(document.getElementById("root")).render(
     </Router>
   </React.StrictMode>,
 );
-
-document.querySelector("body").removeAttribute("react-cloak");
