@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useLayoutEffect, useMemo, useRef, useState } from "react";
 import { isPlotAreaPress } from "../../services/plot-view";
 
 // The pixel size of a Plotly figure's plot area — the figure minus its
@@ -62,7 +62,9 @@ export function usePlotArea(onDraw) {
 // its real size, not drawn at a guess and redrawn.
 export function useElementWidth(ref) {
   const [width, setWidth] = useState(null);
-  useEffect(() => {
+  // measured before paint, so the first layout (and anything that observes it)
+  // already sees rows at their real height
+  useLayoutEffect(() => {
     const el = ref?.current;
     if (!el) return;
     // a hidden tab measures zero — keep the last real width
