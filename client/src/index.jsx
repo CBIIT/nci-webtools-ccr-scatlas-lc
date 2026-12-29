@@ -1,10 +1,10 @@
 import React from "react";
-import ReactDOM from "react-dom";
+import { createRoot } from "react-dom/client";
 import { RecoilRoot } from "recoil";
 import { HashRouter as Router } from "react-router-dom";
 import App from "./app";
 
-ReactDOM.render(
+createRoot(document.getElementById("root")).render(
   <React.StrictMode>
     <RecoilRoot>
       <Router>
@@ -12,7 +12,6 @@ ReactDOM.render(
       </Router>
     </RecoilRoot>
   </React.StrictMode>,
-  document.getElementById("root"),
 );
 
 document.querySelector("body").removeAttribute("react-cloak");
