@@ -46,6 +46,13 @@ export function useColorbarBox(wrapperRef) {
 export default function ColorRangeHandles({ box, span, min, max, onChange }) {
   const trackRef = useRef(null);
   const [drag, setDrag] = useState(null); // { which, value } while dragging
+  // the live drag, for the pointer handlers: a release can arrive before the
+  // render for the last move, so the state above may still be one move behind
+  const dragRef = useRef(null);
+  const updateDrag = (next) => {
+    dragRef.current = next;
+    setDrag(next);
+  };
   if (!box || min == null || max == null) return null;
 
   const limit = (which, value) =>
@@ -66,18 +73,20 @@ export default function ColorRangeHandles({ box, span, min, max, onChange }) {
       event.preventDefault();
       event.currentTarget.setPointerCapture(event.pointerId);
       event.currentTarget.focus();
-      setDrag({ which, value: span[which] });
+      updateDrag({ which, value: span[which] });
     },
     onPointerMove: (event) => {
-      if (drag?.which !== which) return;
-      setDrag({ which, value: limit(which, fractionAt(event.clientY)) });
+      if (dragRef.current?.which !== which) return;
+      updateDrag({ which, value: limit(which, fractionAt(event.clientY)) });
     },
     onPointerUp: () => {
-      if (drag?.which !== which) return;
-      if (drag.value !== span[which]) onChange(withValue(which, drag.value));
-      setDrag(null);
+      const current = dragRef.current;
+      if (current?.which !== which) return;
+      if (current.value !== span[which])
+        onChange(withValue(which, current.value));
+      updateDrag(null);
     },
-    onPointerCancel: () => setDrag(null),
+    onPointerCancel: () => updateDrag(null),
     onDoubleClick: () => onChange(FULL_COLOR_SPAN),
     onKeyDown: (event) => {
       const moves = {
