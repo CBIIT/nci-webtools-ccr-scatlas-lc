@@ -17,10 +17,6 @@ RUN npm ci
 
 COPY client /deploy/client/
 
-ARG REACT_APP_GTAG
-
-ENV REACT_APP_GTAG=${REACT_APP_GTAG}
-
 RUN npm run build
 
 # ---- runtime stage: serve the static build with httpd (no node_modules) ----
