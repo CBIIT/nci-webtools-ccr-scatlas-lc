@@ -1,5 +1,6 @@
 import { useMemo } from "react";
-import { useRecoilState, useRecoilValue } from "recoil";
+import { useResource } from "../../services/resource";
+import { useStoreState } from "../../services/store";
 import Form from "react-bootstrap/Form";
 import Button from "react-bootstrap/Button";
 import InputGroup from "react-bootstrap/InputGroup";
@@ -14,8 +15,8 @@ import { useSpatialCohort } from "./spatial-cohort-context";
 export default function SpatialCohortGenePicker() {
   const { config, plotOptionsState, cellsStatsQuery, defaultPlotOptions } =
     useSpatialCohort();
-  const [plotOptions, setPlotOptions] = useRecoilState(plotOptionsState);
-  const lookup = useRecoilValue(cellsStatsQuery);
+  const [plotOptions, setPlotOptions] = useStoreState(plotOptionsState);
+  const lookup = useResource(cellsStatsQuery);
   const geneOptions = useMemo(
     () => lookup.map((e) => e.gene).sort((a, b) => a.localeCompare(b)),
     [lookup],

@@ -1,4 +1,5 @@
-import { useRecoilState, useRecoilValue } from "recoil";
+import { useResource } from "../../services/resource";
+import { useStoreState } from "../../services/store";
 import GeneSetPanel from "../components/gene-set-panel";
 import { featureNoun } from "../components/feature-noun";
 import { useSpatialCohort } from "./spatial-cohort-context";
@@ -17,9 +18,9 @@ export default function SpatialCohortGeneSets() {
     cellsStatsQuery,
     defaultPlotOptions,
   } = useSpatialCohort();
-  const [sets, setSets] = useRecoilState(geneSetsState);
-  const [plotOptions, setPlotOptions] = useRecoilState(plotOptionsState);
-  const stats = useRecoilValue(cellsStatsQuery);
+  const [sets, setSets] = useStoreState(geneSetsState);
+  const [plotOptions, setPlotOptions] = useStoreState(plotOptionsState);
+  const stats = useResource(cellsStatsQuery);
   // alphabetical everywhere the panel is offered (stats order isn't guaranteed)
   const geneOptions = stats.map((s) => s.gene).sort((a, b) => a.localeCompare(b));
 

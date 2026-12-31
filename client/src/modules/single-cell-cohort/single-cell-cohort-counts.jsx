@@ -1,5 +1,6 @@
 import { useMemo, useCallback } from "react";
-import { useRecoilValue, useRecoilState } from "recoil";
+import { useResource } from "../../services/resource";
+import { useStoreState } from "../../services/store";
 import Button from "react-bootstrap/Button";
 import Table, { TextFilter, RangeFilter } from "../components/table";
 import { useSingleCellCohort } from "./single-cell-cohort-context";
@@ -12,8 +13,8 @@ import { useSingleCellCohort } from "./single-cell-cohort-context";
 export default function SingleCellCohortCounts() {
   const { config, panels, allStatsQuery, plotOptionsState } =
     useSingleCellCohort();
-  const allStats = useRecoilValue(allStatsQuery);
-  const [plotOptions, setPlotOptions] = useRecoilState(plotOptionsState);
+  const allStats = useResource(allStatsQuery);
+  const [plotOptions, setPlotOptions] = useStoreState(plotOptionsState);
 
   // counts columns show the configured panels in the configured order
   const countPanels = useMemo(

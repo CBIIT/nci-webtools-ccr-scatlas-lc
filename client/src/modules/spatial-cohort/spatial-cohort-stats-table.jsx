@@ -1,5 +1,6 @@
 import { useMemo, useCallback } from "react";
-import { useRecoilValue, useRecoilState } from "recoil";
+import { useResource } from "../../services/resource";
+import { useStoreState, useStoreValue } from "../../services/store";
 import Button from "react-bootstrap/Button";
 import Table, { TextFilter, RangeFilter } from "../components/table";
 import { featureNoun } from "../components/feature-noun";
@@ -15,8 +16,8 @@ import { useSpatialCohort } from "./spatial-cohort-context";
 // mirroring the Single-cell tables.
 export default function SpatialCohortStatsTable() {
   const { config, statsTableQuery, plotOptionsState } = useSpatialCohort();
-  const stats = useRecoilValue(statsTableQuery);
-  const [, setPlotOptions] = useRecoilState(plotOptionsState);
+  const stats = useResource(statsTableQuery);
+  const [, setPlotOptions] = useStoreState(plotOptionsState);
 
   const setGene = useCallback(
     (gene) => {
@@ -76,7 +77,7 @@ export default function SpatialCohortStatsTable() {
   );
 
   const sortBy = useMemo(() => [{ id: "gene", desc: false }], []);
-  const activeGenes = useRecoilValue(plotOptionsState).activeFeature?.genes;
+  const activeGenes = useStoreValue(plotOptionsState).activeFeature?.genes;
 
   return (
     <div className="spatial-stats-table">

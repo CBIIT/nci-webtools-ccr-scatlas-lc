@@ -41,7 +41,7 @@ export async function query(url, params, options) {
     // { error }, and resolving with that object silently hands components a
     // non-array where records are expected (a TypeError deep in rendering,
     // attributed to the wrong place) instead of the error path they already
-    // have — Recoil loadables' hasError, or a caller's own .catch. Check the
+    // have — loadables' hasError, or a caller's own .catch. Check the
     // status BEFORE parsing: a proxy 502/504 answers with an HTML page, and
     // parsing first would surface a JSON syntax error and lose the status.
     if (!response.ok) {

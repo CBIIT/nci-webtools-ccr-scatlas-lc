@@ -1,10 +1,6 @@
 import { useMemo, useRef, useState } from "react";
-import {
-  useRecoilState,
-  useRecoilValue,
-  useRecoilValueLoadable,
-  useSetRecoilState,
-} from "recoil";
+import { useResource, useResourceLoadable } from "../../services/resource";
+import { useStoreState, useStoreValue, useSetStore } from "../../services/store";
 import Row from "react-bootstrap/Row";
 import Col from "react-bootstrap/Col";
 import Tabs from "react-bootstrap/Tabs";
@@ -147,15 +143,15 @@ function filterByLasso(traces, lasso) {
 
 function PanelPlot({ panel, size, opacity, activeFeature, genesKey, freeZoom }) {
   const { config, plotOptionsState } = useSingleCellCohort();
-  const setPlotOptions = useSetRecoilState(plotOptionsState);
-  const cells = useRecoilValue(panel.cellsQuery);
+  const setPlotOptions = useSetStore(plotOptionsState);
+  const cells = useResource(panel.cellsQuery);
 
   // The expression fetch is a non-suspending loadable — while a new feature
   // loads, the previous coloring (and ITS label, so old data never wears the
   // new name) stays on screen instead of blanking the panel behind the
   // page-level Suspense loader.
   const currentLabel = activeFeature ? featureLabelOf(activeFeature) : null;
-  const loadable = useRecoilValueLoadable(panel.expressionQuery(genesKey));
+  const loadable = useResourceLoadable(panel.expressionQuery(genesKey));
   if (loadable.state === "hasError") throw loadable.contents;
   const lastRef = useRef(null);
   if (loadable.state === "hasValue") {
@@ -545,8 +541,8 @@ function PanelPlot({ panel, size, opacity, activeFeature, genesKey, freeZoom }) 
 export default function SingleCellCohortPlots() {
   const { config, panels, plotOptionsState, tabState } = useSingleCellCohort();
   const { size, opacity, activeFeature, freeZoom } =
-    useRecoilValue(plotOptionsState);
-  const [tab, setTab] = useRecoilState(tabState);
+    useStoreValue(plotOptionsState);
+  const [tab, setTab] = useStoreState(tabState);
   const genesKey = activeFeature ? activeFeature.genes.join(",") : "";
 
   const panelGrid = (list) => (

@@ -1,9 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import {
-  useRecoilValue,
-  useRecoilValueLoadable,
-  useSetRecoilState,
-} from "recoil";
+import { useResource, useResourceLoadable } from "../../services/resource";
+import { useStoreValue, useSetStore } from "../../services/store";
 import Row from "react-bootstrap/Row";
 import Col from "react-bootstrap/Col";
 import Spinner from "react-bootstrap/Spinner";
@@ -394,7 +391,7 @@ function SamplePairRow({
   onRetry,
 }) {
   const { config, plotOptionsState } = useSpatialCohort();
-  const setPlotOptions = useSetRecoilState(plotOptionsState);
+  const setPlotOptions = useSetStore(plotOptionsState);
   const stacked = useStackedPair();
   const rowWidth = useElementWidth(innerRef);
   const plotHeight = pairHeight(rowWidth, stacked);
@@ -1119,12 +1116,12 @@ function useColorSpan(genesKey) {
 function FullFetchPlots() {
   const state = useSpatialCohort();
   const { config } = state;
-  const { size, opacity, activeFeature, samples, freeZoom } = useRecoilValue(
+  const { size, opacity, activeFeature, samples, freeZoom } = useStoreValue(
     state.plotOptionsState,
   );
   // stable base records (coords/types/samples): drives the row list and the
   // left plots, and never re-fetches on gene changes
-  const cells = useRecoilValue(state.cellsQuery);
+  const cells = useResource(state.cellsQuery);
   const currentLabel = featureLabelOf(
     activeFeature,
     featureNoun(config.featureNoun),
@@ -1136,7 +1133,7 @@ function FullFetchPlots() {
   // arrives. No page-level Suspense flash.
   const genesKey = activeFeature.genes.join(",");
   const [colorSpan, setColorSpan] = useColorSpan(genesKey);
-  const loadable = useRecoilValueLoadable(
+  const loadable = useResourceLoadable(
     state.featureExpressionQuery(genesKey),
   );
   if (loadable.state === "hasError") throw loadable.contents;
@@ -1235,7 +1232,7 @@ function FullFetchRow(props) {
 function PerSampleRow({ sample, currentLabel, genesKey }) {
   const state = useSpatialCohort();
   const { config } = state;
-  const { size, opacity, freeZoom } = useRecoilValue(state.plotOptionsState);
+  const { size, opacity, freeZoom } = useStoreValue(state.plotOptionsState);
   const [colorSpan, setColorSpan] = useColorSpan(genesKey);
   const [ref, nearViewport] = useNearViewport(config);
   const near = useMountSlot(config, sample, nearViewport, ref);
@@ -1396,8 +1393,8 @@ function PerSampleRow({ sample, currentLabel, genesKey }) {
 function PerSamplePlots() {
   const state = useSpatialCohort();
   const { config } = state;
-  const { activeFeature, samples } = useRecoilValue(state.plotOptionsState);
-  const allSamples = useRecoilValue(state.samplesQuery);
+  const { activeFeature, samples } = useStoreValue(state.plotOptionsState);
+  const allSamples = useResource(state.samplesQuery);
   const currentLabel = featureLabelOf(
     activeFeature,
     featureNoun(config.featureNoun),

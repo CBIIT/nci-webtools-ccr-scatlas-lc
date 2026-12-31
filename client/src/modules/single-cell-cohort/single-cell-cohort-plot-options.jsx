@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useRecoilState } from "recoil";
+import { useStoreState } from "../../services/store";
 import Form from "react-bootstrap/Form";
 import Col from "react-bootstrap/Col";
 import Button from "react-bootstrap/Button";
@@ -12,7 +12,7 @@ import { useSingleCellCohort } from "./single-cell-cohort-context";
 // view.
 export default function SingleCellCohortPlotOptions() {
   const { plotOptionsState, defaultPlotOptions } = useSingleCellCohort();
-  const [plotOptions, setPlotOptions] = useRecoilState(plotOptionsState);
+  const [plotOptions, setPlotOptions] = useStoreState(plotOptionsState);
   const [formValues, setFormValues] = useState(plotOptions);
   const mergePlotOptions = (obj) => setPlotOptions({ ...plotOptions, ...obj });
   const mergeFormValues = (obj) => setFormValues({ ...formValues, ...obj });

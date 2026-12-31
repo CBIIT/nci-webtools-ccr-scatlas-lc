@@ -17,6 +17,11 @@ import SingleCellCohortCounts from "./single-cell-cohort-counts";
 // panels, and the per-gene counts table below. Cohorts differ only by the
 // state bundle passed in (see createSingleCellCohortState).
 export default function SingleCellCohortPage({ state }) {
+  // start every panel's cells fetch now: React 19 stops rendering a Suspense
+  // tree at the first component that suspends (the gene picker, waiting on the
+  // stats), so the panels would otherwise only start loading after it
+  state.panels.forEach((panel) => panel.cellsQuery.load());
+
   return (
     <SingleCellCohortContext.Provider value={state}>
       <Container>

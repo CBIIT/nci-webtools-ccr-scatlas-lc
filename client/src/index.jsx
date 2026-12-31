@@ -1,18 +1,17 @@
 import React from "react";
-import ReactDOM from "react-dom";
-import { RecoilRoot } from "recoil";
+import { createRoot } from "react-dom/client";
 import { HashRouter as Router } from "react-router-dom";
 import App from "./app";
 
-ReactDOM.render(
-  <React.StrictMode>
-    <RecoilRoot>
-      <Router>
-        <App />
-      </Router>
-    </RecoilRoot>
-  </React.StrictMode>,
-  document.getElementById("root"),
-);
+// App scrolls to the top on every route change. With createRoot that scroll
+// runs inside the popstate event, so the browser's own restoration would win
+// on Back/Forward; turn it off so every route change ends at the top
+window.history.scrollRestoration = "manual";
 
-document.querySelector("body").removeAttribute("react-cloak");
+createRoot(document.getElementById("root")).render(
+  <React.StrictMode>
+    <Router>
+      <App />
+    </Router>
+  </React.StrictMode>,
+);

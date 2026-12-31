@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { useRecoilState, useRecoilValue } from "recoil";
+import { useResource } from "../../services/resource";
+import { useStoreState } from "../../services/store";
 import Form from "react-bootstrap/Form";
 import Row from "react-bootstrap/Row";
 import Col from "react-bootstrap/Col";
@@ -16,9 +17,9 @@ import { useSpatialCohort } from "./spatial-cohort-context";
 export default function SpatialCohortPlotOptions() {
   const { plotOptionsState, samplesQuery, defaultOptionsQuery } =
     useSpatialCohort();
-  const [plotOptions, setPlotOptions] = useRecoilState(plotOptionsState);
+  const [plotOptions, setPlotOptions] = useStoreState(plotOptionsState);
   const [formValues, setFormValues] = useState(plotOptions);
-  const sampleOptions = useRecoilValue(samplesQuery);
+  const sampleOptions = useResource(samplesQuery);
   const mergePlotOptions = (obj) => setPlotOptions({ ...plotOptions, ...obj });
   const mergeFormValues = (obj) => setFormValues({ ...formValues, ...obj });
 
@@ -32,7 +33,7 @@ export default function SpatialCohortPlotOptions() {
 
   // reset restores the VALIDATED defaults (stale default sample ids fall
   // back to all samples there)
-  const resolvedDefaults = useRecoilValue(defaultOptionsQuery);
+  const resolvedDefaults = useResource(defaultOptionsQuery);
   function handleReset(event) {
     // state-only reset: the browser's NATIVE form reset also flips every
     // form control back to its mount-time attribute state — re-checking
